@@ -119,10 +119,10 @@
     }
 
     function showAlert(ev) {
-      if (!ev) return;
+      // Show popup only on Jackpot hit; normal donations update the table silently
+      if (!ev || ev.kind !== 'jackpot') return;
       const box = document.getElementById('alert-box');
-      const isJackpot = ev.kind === 'jackpot';
-      const badge = isJackpot ? 'JACKPOT 당첨!' : '별풍선 후원';
+      const badge = 'JACKPOT 당첨!';
 
       const el = document.createElement('div');
       el.className = 'animate-pop px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-fuchsia-600 border-2 border-pink-300 shadow-2xl text-center text-white';
