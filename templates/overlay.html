@@ -11,6 +11,10 @@
       overflow: hidden;
       font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
     }
+    .overlay-stage {
+      position: relative;
+      display: inline-block;
+    }
     .excel-table-wrap {
       position: relative;
       display: inline-block;
@@ -21,7 +25,7 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
     }
     @keyframes jackpotPop {
-      0% { opacity: 0; transform: scale(0.85); }
+      0% { opacity: 0; transform: scale(0.88); }
       10% { opacity: 1; transform: scale(1.03); }
       16% { opacity: 1; transform: scale(1); }
       88% { opacity: 1; transform: scale(1); }
@@ -29,14 +33,20 @@
     }
     .jackpot-overlay {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100%;
+      min-height: 220px;
       z-index: 20;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(10, 5, 14, 0.82);
-      backdrop-filter: blur(3px);
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(10, 5, 14, 0.92);
+      border: 2px solid #f472b6;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
       animation: jackpotPop 5s ease forwards;
     }
     .jackpot-overlay.active {
@@ -44,52 +54,58 @@
     }
     .roulette-overlay {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100%;
+      min-height: 175px;
       z-index: 19;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(12, 6, 16, 0.90);
-      backdrop-filter: blur(4px);
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(12, 6, 16, 0.92);
+      border: 2px solid #f472b6;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
     }
     .roulette-overlay.active {
       display: flex;
     }
     .slot-machine {
-      width: 260px;
+      width: 240px;
       background: linear-gradient(180deg, #24102b 0%, #140818 100%);
-      border: 3px solid #f472b6;
-      border-radius: 16px;
-      padding: 10px 14px 12px;
+      border: 2.5px solid #f472b6;
+      border-radius: 14px;
+      padding: 8px 12px 10px;
       box-shadow:
-        0 0 26px rgba(244, 114, 182, 0.55),
-        inset 0 0 14px rgba(253, 224, 71, 0.15);
+        0 0 22px rgba(244, 114, 182, 0.5),
+        inset 0 0 12px rgba(253, 224, 71, 0.15);
     }
     .slot-header {
       text-align: center;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 900;
       letter-spacing: 0.08em;
       color: #fde047;
       text-shadow: 0 0 8px rgba(253, 224, 71, 0.65);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .slot-window {
       position: relative;
-      height: 114px;
+      height: 90px;
       overflow: hidden;
-      border-radius: 10px;
+      border-radius: 8px;
       background: #09050c;
       border: 2px solid #db2777;
-      box-shadow: inset 0 6px 14px rgba(0,0,0,0.85), inset 0 -6px 14px rgba(0,0,0,0.85);
+      box-shadow: inset 0 5px 12px rgba(0,0,0,0.85), inset 0 -5px 12px rgba(0,0,0,0.85);
     }
     .slot-center-line {
       position: absolute;
-      top: 38px;
+      top: 30px;
       left: 0;
       right: 0;
-      height: 38px;
+      height: 30px;
       border-top: 2px solid #fde047;
       border-bottom: 2px solid #fde047;
       background: rgba(253, 224, 71, 0.08);
@@ -102,11 +118,11 @@
       will-change: transform;
     }
     .slot-item {
-      height: 38px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 900;
       letter-spacing: 0.06em;
     }
@@ -185,7 +201,7 @@
 </head>
 <body class="p-3 select-none">
   <!-- Compact Sleek Pink Excel-style Scoreboard -->
-  <div class="excel-table-wrap">
+  <div class="overlay-stage">
     <!-- Slot Machine Roulette Overlay -->
     <div id="roulette-overlay" class="roulette-overlay">
       <div class="slot-machine">
@@ -202,31 +218,33 @@
 
     <!-- Jackpot 5s Overlay over the Table -->
     <div id="jackpot-overlay" class="jackpot-overlay">
-      <img src="/static/jackpot.jpg" alt="JACKPOT" class="w-full h-full object-cover opacity-95" />
+      <img src="/static/jackpot.jpg" alt="JACKPOT" class="w-full max-h-[180px] object-contain rounded-lg" />
       <div id="jackpot-caption"
-           class="absolute bottom-2 inset-x-2 py-1.5 px-3 rounded-lg bg-black/80 border border-amber-400/70 text-center text-sm font-extrabold text-amber-300 shadow-lg">
+           class="mt-1.5 w-full py-1 px-3 rounded-lg bg-black/85 border border-amber-400/70 text-center text-xs font-extrabold text-amber-300 shadow-lg">
       </div>
     </div>
 
-    <table class="ov-table">
-      <thead>
-        <tr>
-          <th>순위</th>
-          <th>스트리머</th>
-          <th>점수↓</th>
-          <th>누적</th>
-        </tr>
-      </thead>
-      <tbody id="ov-tbody"></tbody>
-      <tfoot>
-        <tr>
-          <td></td>
-          <td>총합</td>
-          <td id="total-score" class="font-mono">0</td>
-          <td id="total-cumul" class="font-mono">0</td>
-        </tr>
-      </tfoot>
-    </table>
+    <div class="excel-table-wrap">
+      <table class="ov-table">
+        <thead>
+          <tr>
+            <th>순위</th>
+            <th>스트리머</th>
+            <th>점수↓</th>
+            <th>누적</th>
+          </tr>
+        </thead>
+        <tbody id="ov-tbody"></tbody>
+        <tfoot>
+          <tr>
+            <td></td>
+            <td>총합</td>
+            <td id="total-score" class="font-mono">0</td>
+            <td id="total-cumul" class="font-mono">0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   </div>
 
   <script>
@@ -282,10 +300,10 @@
       statusEl.textContent = `${ev.donor_name}님 슬롯 회전 중...`;
       statusEl.className = 'mt-2 text-center text-xs font-extrabold text-pink-200 tracking-wide';
 
-      // Row height = 38px; center row is y = 38px -> index 27 centered when translateY = -(26 * 38)px
+      // Row height = 30px; center row is y = 30px -> index 27 centered when translateY = -(26 * 30)px
       void reel.offsetWidth;
       reel.style.transition = 'transform 3.1s cubic-bezier(0.10, 0.88, 0.16, 1)';
-      reel.style.transform = `translateY(-${26 * 38}px)`;
+      reel.style.transform = `translateY(-${26 * 30}px)`;
 
       rouletteTimer = setTimeout(() => {
         if (ev.jackpot_hit) {
