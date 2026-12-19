@@ -458,13 +458,123 @@ async def api_delete_member(member_id: int, _user: str = Depends(require_user)):
     return {"ok": True}
 
 
+def _save_archive_in_conn(conn: Any, reason: str) -> Optional[int]:
+    members = [dict(r) for r in conn.execute("SELECT * FROM members ORDER BY sort_order ASC, id ASC").fetchall()]
+    donations = [dict(r) for r in conn.execute("SELECT * FROM donations ORDER BY id ASC").fetchall()]
+    state_rows = conn.execute("SELECT key, value FROM app_state").fetchall()
+    state = {r["key"]: r["value"] for r in state_rows}
+
+    total_score = sum(int(m.get("score") or 0) for m in members)
+    label = f"{reason} · {len(donations)}건 · 총 {total_score:,}점"
+    payload = json.dumps({"members": members, "donations": donations, "state": state}, ensure_ascii=False)
+    conn.execute(
+        "INSERT INTO overlay_archives (label, payload_json) VALUES (?, ?)",
+        (label, payload),
+    )
+    row = conn.execute("SELECT MAX(id) AS max_id FROM overlay_archives").fetchone()
+    return row["max_id"] if row else None
+
+
 @app.post("/api/scores/reset")
 async def api_reset_scores(_user: str = Depends(require_user)):
     with db.get_conn() as conn:
+        has_data = conn.execute("SELECT COUNT(*) AS cnt FROM donations").fetchone()["cnt"] > 0
+        has_score = conn.execute("SELECT COALESCE(SUM(ABS(score)), 0) AS s FROM members").fetchone()["s"] > 0
+        if has_data or has_score:
+            _save_archive_in_conn(conn, "초기화 자동 저장")
         conn.execute("DELETE FROM donations")
         conn.execute("UPDATE members SET score = 0")
     db.set_state({"jackpot_pool": "0"})
     await broadcast_snapshot()
+    return {"ok": True}
+
+
+@app.get("/api/archives")
+async def api_list_archives(_user: str = Depends(require_user)):
+    with db.get_conn() as conn:
+        rows = conn.execute(
+            "SELECT id, label, created_at FROM overlay_archives ORDER BY id DESC LIMIT 100"
+        ).fetchall()
+        return {"archives": [dict(r) for r in rows]}
+
+
+@app.post("/api/archives")
+async def api_save_archive(_user: str = Depends(require_user)):
+    with db.get_conn() as conn:
+        archive_id = _save_archive_in_conn(conn, "수동 저장")
+    return {"ok": True, "id": archive_id}
+
+
+@app.post("/api/archives/{archive_id}/restore")
+async def api_restore_archive(archive_id: int, _user: str = Depends(require_user)):
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT * FROM overlay_archives WHERE id = ?", (archive_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="저장된 기록을 찾을 수 없습니다.")
+        data = json.loads(row["payload_json"])
+        saved_members = data.get("members", [])
+        saved_donations = data.get("donations", [])
+        saved_state = data.get("state", {})
+
+        conn.execute("DELETE FROM donations")
+        conn.execute("DELETE FROM members")
+
+        id_map: Dict[int, int] = {}
+        for m in saved_members:
+            conn.execute(
+                "INSERT INTO members (name, team, keyword, score, goal, color, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    m.get("name", ""),
+                    m.get("team", ""),
+                    m.get("keyword", ""),
+                    int(m.get("score") or 0),
+                    int(m.get("goal") or 10000),
+                    m.get("color", "#38bdf8"),
+                    int(m.get("sort_order") or 0),
+                ),
+            )
+            new_m_id = conn.execute("SELECT MAX(id) AS max_id FROM members").fetchone()["max_id"]
+            if m.get("id") is not None:
+                id_map[int(m["id"])] = int(new_m_id)
+
+        for d in saved_donations:
+            old_mid = d.get("member_id")
+            mapped_mid = id_map.get(int(old_mid)) if old_mid is not None else None
+            conn.execute(
+                """
+                INSERT INTO donations (donor_name, donor_id, amount, sign, member_id, member_name, team, source, mode, note, is_jackpot, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    d.get("donor_name", "익명"),
+                    d.get("donor_id", ""),
+                    int(d.get("amount") or 0),
+                    int(d.get("sign") or 1),
+                    mapped_mid,
+                    d.get("member_name", "미지정"),
+                    d.get("team", ""),
+                    d.get("source", "SOOP"),
+                    d.get("mode", "일반"),
+                    d.get("note", ""),
+                    int(d.get("is_jackpot") or 0),
+                    d.get("created_at", ""),
+                ),
+            )
+        db.recalculate_member_scores(conn)
+
+    restore_keys = ("active_mode", "jackpot_pool", "jackpot_enabled", "jackpot_digits", "min_balloon_count", "multiplier")
+    state_updates = {k: saved_state[k] for k in restore_keys if k in saved_state}
+    if state_updates:
+        db.set_state(state_updates)
+
+    await broadcast_snapshot()
+    return {"ok": True}
+
+
+@app.delete("/api/archives/{archive_id}")
+async def api_delete_archive(archive_id: int, _user: str = Depends(require_user)):
+    with db.get_conn() as conn:
+        conn.execute("DELETE FROM overlay_archives WHERE id = ?", (archive_id,))
     return {"ok": True}
 
 

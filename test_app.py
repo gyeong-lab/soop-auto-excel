@@ -148,6 +148,23 @@ class TestSoopAutoExcel(unittest.TestCase):
         r_small = self.client.post("/api/soop/simulate", json={"donor_name": "소액팬", "amount": 9, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertTrue(r_small.get("ignored"))
 
+        # Verify manual archive save, auto-save on reset, and archive restore
+        save_resp = self.client.post("/api/archives").json()
+        self.assertTrue(save_resp["ok"])
+        reset_resp = self.client.post("/api/scores/reset").json()
+        self.assertTrue(reset_resp["ok"])
+        archives = self.client.get("/api/archives").json()["archives"]
+        self.assertGreaterEqual(len(archives), 2)
+        self.assertIn("초기화 자동 저장", archives[0]["label"])
+
+        # Confirm scores are 0 after reset, then restore latest archive
+        snap_zero = self.client.get("/api/snapshot").json()
+        self.assertEqual(sum(m["score"] for m in snap_zero["members"]), 0)
+        restore_resp = self.client.post(f"/api/archives/{archives[0]['id']}/restore").json()
+        self.assertTrue(restore_resp["ok"])
+        snap_restored = self.client.get("/api/snapshot").json()
+        self.assertGreater(sum(m["score"] for m in snap_restored["members"]), 0)
+
         # Overlay page renders publicly
         ov = self.client.get("/overlay")
         self.assertEqual(ov.status_code, 200)

@@ -136,6 +136,14 @@ def init_db() -> None:
             value TEXT NOT NULL
         )
         """,
+        f"""
+        CREATE TABLE IF NOT EXISTS overlay_archives (
+            id {pk},
+            label TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT {now_default}
+        )
+        """,
     ]
 
     with get_conn() as conn:

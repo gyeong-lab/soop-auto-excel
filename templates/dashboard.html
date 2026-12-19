@@ -130,8 +130,14 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800 text-xs">
-          <button onclick="resetScores()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 font-semibold hover:bg-rose-600/30">
+        <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-slate-800 text-xs">
+          <button type="button" onclick="saveArchive()" class="px-2.5 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 text-sky-300 font-semibold hover:bg-sky-600/30">
+            현 오버레이 기록 저장하기
+          </button>
+          <button type="button" onclick="openArchivesModal()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 font-semibold hover:bg-indigo-600/30">
+            전 오버레이 기록 가져오기
+          </button>
+          <button type="button" onclick="resetScores()" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 font-semibold hover:bg-rose-600/30">
             전체 초기화
           </button>
         </div>
@@ -205,6 +211,20 @@
       <div id="view-pladan" class="hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
     </section>
   </main>
+
+  <!-- Archives Restore Modal -->
+  <div id="archives-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-lg space-y-3 shadow-2xl text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h3 class="text-sm font-bold text-white">전 오버레이 기록 가져오기</h3>
+          <p class="text-[11px] text-slate-400">저장된 순서대로 표시됩니다. 항목에 마우스를 올리면 저장 시간대가 보입니다.</p>
+        </div>
+        <button type="button" onclick="closeArchivesModal()" class="text-slate-400 hover:text-white">닫기</button>
+      </div>
+      <div id="archives-list" class="max-h-80 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
 
   <!-- Member Edit Modal -->
   <div id="edit-member-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -494,7 +514,52 @@
       snapshot = await api('/api/snapshot', 'GET');
       render();
     }
-    async function resetScores() { if (confirm('모든 후원 기록과 멤버 점수를 0으로 초기화할까요?')) { await api('/api/scores/reset'); await refreshNow(); } }
+    async function saveArchive() {
+      await api('/api/archives', 'POST');
+      alert('현재 오버레이 기록이 저장되었습니다.');
+    }
+    async function openArchivesModal() {
+      const data = await api('/api/archives', 'GET');
+      const list = data.archives || [];
+      document.getElementById('archives-list').innerHTML = list.map((a, idx) => `
+        <div title="저장 시간: ${esc(a.created_at)}"
+             class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500/60 flex items-center justify-between gap-2 transition">
+          <div class="min-w-0">
+            <div class="font-bold text-white truncate">${idx + 1}. ${esc(a.label)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="restoreArchive(${a.id})"
+                    class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">
+              가져오기
+            </button>
+            <button type="button" onclick="deleteArchive(${a.id})"
+                    class="px-2 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300">
+              삭제
+            </button>
+          </div>
+        </div>
+      `).join('') || '<div class="text-center text-slate-500 py-8">저장된 오버레이 기록이 없습니다.</div>';
+
+      const modal = document.getElementById('archives-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeArchivesModal() {
+      const modal = document.getElementById('archives-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    async function restoreArchive(id) {
+      if (!confirm('선택한 기록으로 현재 대시보드와 오버레이를 복원할까요?')) return;
+      await api(`/api/archives/${id}/restore`, 'POST');
+      closeArchivesModal();
+      await refreshNow();
+    }
+    async function deleteArchive(id) {
+      await api(`/api/archives/${id}`, 'DELETE');
+      await openArchivesModal();
+    }
+    async function resetScores() { if (confirm('현재 기록을 자동 저장한 뒤, 모든 기록과 멤버 점수를 0으로 초기화할까요?')) { await api('/api/scores/reset'); await refreshNow(); } }
     async function undoDonation() { await api('/api/donations/undo'); await refreshNow(); }
     async function editDonation(id, patch) {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') {
