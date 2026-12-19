@@ -140,7 +140,11 @@ class TestSoopAutoExcel(unittest.TestCase):
         r_off = self.client.post("/api/soop/simulate", json={"donor_name": "팬3", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertEqual(r_off["event"]["kind"], "balloon")
 
-        self.client.post("/api/state", json={"active_mode": "team_battle", "jackpot_enabled": "1", "jackpot_digits": "555"})
+        self.client.post("/api/state", json={"active_mode": "team_battle", "jackpot_enabled": "1", "jackpot_digits": "555", "jackpot_rate_pct": "10"})
+        # Normal donation adds 10% (50) to jackpot_pool
+        self.client.post("/api/soop/simulate", json={"donor_name": "팬3b", "amount": 500, "sign": 1, "member_id": member_a["id"]})
+        snap_pool = self.client.get("/api/snapshot").json()
+        self.assertGreaterEqual(int(snap_pool["state"]["jackpot_pool"]), 50)
         r_on = self.client.post("/api/soop/simulate", json={"donor_name": "팬4", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertEqual(r_on["event"]["kind"], "jackpot")
 

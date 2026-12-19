@@ -111,20 +111,25 @@
             </button>
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">잭팟 풀</label>
+            <label class="text-slate-400 block mb-1">잭팟 플</label>
             <div id="jackpot-pool-display" class="px-2 py-1.5 rounded-lg bg-slate-950 border border-amber-500/30 text-amber-300 font-bold text-center">0</div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-800">
+        <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-800">
           <div>
             <label class="text-slate-400 block mb-1">최소 카운트(개)</label>
             <input id="min-count-input" type="number" min="1" onchange="updateState({min_balloon_count: this.value})"
                    class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-white" />
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">잭팟 숫자 설정 (콤마 구분)</label>
-            <input id="jackpot-digits-input" type="text" placeholder="예: 77,100,1004,10000"
+            <label class="text-slate-400 block mb-1">잭팟 적립률(%)</label>
+            <input id="jackpot-rate-input" type="number" min="0" max="100" step="0.5" onchange="updateState({jackpot_rate_pct: this.value})"
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">잭팟 숫자 설정</label>
+            <input id="jackpot-digits-input" type="text" placeholder="예: 77,100,1004"
                    onchange="updateState({jackpot_digits: this.value})"
                    class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-white" />
           </div>
@@ -321,6 +326,10 @@
       const minCountEl = document.getElementById('min-count-input');
       if (!minCountEl.matches(':focus')) {
         minCountEl.value = state.min_balloon_count || '10';
+      }
+      const jpRateEl = document.getElementById('jackpot-rate-input');
+      if (!jpRateEl.matches(':focus')) {
+        jpRateEl.value = state.jackpot_rate_pct ?? '5';
       }
       const jpDigitsEl = document.getElementById('jackpot-digits-input');
       if (!jpDigitsEl.matches(':focus')) {

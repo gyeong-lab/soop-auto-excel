@@ -167,7 +167,11 @@ async def process_donation(
     is_jackpot = jackpot_enabled and norm_sign > 0 and str(amount) in jackpot_digits
 
     jackpot_pool = int(state.get("jackpot_pool", "0") or "0")
-    pool_gain = max(1, amount // 20) if (jackpot_enabled and norm_sign > 0) else 0
+    try:
+        rate_pct = max(0.0, min(100.0, float(state.get("jackpot_rate_pct", "5") or "5")))
+    except ValueError:
+        rate_pct = 5.0
+    pool_gain = round(amount * rate_pct / 100.0) if (jackpot_enabled and norm_sign > 0 and rate_pct > 0) else 0
     if is_jackpot:
         won_pool = jackpot_pool
         new_pool = 0
@@ -586,6 +590,7 @@ async def api_update_state(payload: Dict[str, Any], _user: str = Depends(require
         "hanbang_threshold",
         "min_balloon_count",
         "jackpot_enabled",
+        "jackpot_rate_pct",
         "jackpot_digits",
         "battle_title",
         "battle_timer_sec",

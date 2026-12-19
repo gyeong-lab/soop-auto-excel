@@ -177,6 +177,7 @@ def init_db() -> None:
             "active_mode": "multi_excel",
             "streamer_id": "",
             "jackpot_enabled": "1",
+            "jackpot_rate_pct": "5",
             "min_balloon_count": "10",
             "jackpot_pool": "0",
             "hanbang_threshold": "1000",
