@@ -5,6 +5,7 @@ import hmac
 import io
 import json
 import os
+import random
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -163,8 +164,18 @@ async def process_donation(
 
     # Check Jackpot (works in any mode whenever 잭팟 ON is enabled)
     jackpot_enabled = state.get("jackpot_enabled", "1") == "1"
+    jackpot_mode = state.get("jackpot_mode", "roulette")
     jackpot_digits = [d.strip() for d in state.get("jackpot_digits", "").split(",") if d.strip()]
-    is_jackpot = jackpot_enabled and norm_sign > 0 and str(amount) in jackpot_digits
+    try:
+        prob_pct = max(0.0, min(100.0, float(state.get("jackpot_prob_pct", "10") or "10")))
+    except ValueError:
+        prob_pct = 10.0
+
+    is_roulette = jackpot_enabled and norm_sign > 0 and jackpot_mode == "roulette"
+    if is_roulette:
+        is_jackpot = (random.random() * 100.0) < prob_pct
+    else:
+        is_jackpot = jackpot_enabled and norm_sign > 0 and str(amount) in jackpot_digits
 
     jackpot_pool = int(state.get("jackpot_pool", "0") or "0")
     try:
@@ -203,6 +214,8 @@ async def process_donation(
 
     event = {
         "kind": "jackpot" if is_jackpot else "balloon",
+        "roulette": is_roulette,
+        "jackpot_hit": is_jackpot,
         "donor_name": donor_name,
         "amount": amount,
         "points": norm_sign * points,
@@ -590,6 +603,8 @@ async def api_update_state(payload: Dict[str, Any], _user: str = Depends(require
         "hanbang_threshold",
         "min_balloon_count",
         "jackpot_enabled",
+        "jackpot_mode",
+        "jackpot_prob_pct",
         "jackpot_rate_pct",
         "jackpot_digits",
         "battle_title",

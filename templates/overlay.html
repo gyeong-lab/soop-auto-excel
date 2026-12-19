@@ -42,6 +42,66 @@
     .jackpot-overlay.active {
       display: flex;
     }
+    .roulette-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 19;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 8, 16, 0.88);
+      backdrop-filter: blur(4px);
+    }
+    .roulette-overlay.active {
+      display: flex;
+    }
+    .roulette-wheel-wrap {
+      position: relative;
+      width: 148px;
+      height: 148px;
+    }
+    .roulette-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 16px solid #fde047;
+      z-index: 3;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+    }
+    .roulette-wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      border: 4px solid #f472b6;
+      box-shadow: 0 0 22px rgba(244, 114, 182, 0.55);
+      background: conic-gradient(
+        #fde047 0deg 45deg,
+        #334155 45deg 135deg,
+        #ec4899 135deg 225deg,
+        #334155 225deg 315deg,
+        #fde047 315deg 360deg
+      );
+      transition: transform 3.2s cubic-bezier(0.12, 0.85, 0.18, 1);
+    }
+    .roulette-center {
+      position: absolute;
+      inset: 44px;
+      border-radius: 9999px;
+      background: #121215;
+      border: 2px solid #f472b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #f9a8d4;
+    }
     table.ov-table {
       border-collapse: collapse;
       min-width: 360px;
@@ -109,6 +169,18 @@
 <body class="p-3 select-none">
   <!-- Compact Sleek Pink Excel-style Scoreboard -->
   <div class="excel-table-wrap">
+    <!-- Roulette Spin Overlay -->
+    <div id="roulette-overlay" class="roulette-overlay">
+      <div class="roulette-wheel-wrap">
+        <div class="roulette-pointer"></div>
+        <div id="roulette-wheel" class="roulette-wheel"></div>
+        <div class="roulette-center">JACKPOT</div>
+      </div>
+      <div id="roulette-status" class="mt-2.5 text-xs font-extrabold text-pink-200 tracking-wide">
+        룰렛 회전 중...
+      </div>
+    </div>
+
     <!-- Jackpot 5s Overlay over the Table -->
     <div id="jackpot-overlay" class="jackpot-overlay">
       <img src="/static/jackpot.jpg" alt="JACKPOT" class="w-full h-full object-cover opacity-95" />
@@ -149,6 +221,9 @@
     }
 
     let jackpotTimer = null;
+    let rouletteTimer = null;
+    let currentWheelDeg = 0;
+
     function showJackpotOverTable(ev) {
       if (!ev || ev.kind !== 'jackpot') return;
       const box = document.getElementById('jackpot-overlay');
@@ -163,10 +238,53 @@
       }, 5000);
     }
 
+    function spinRoulette(ev) {
+      const rBox = document.getElementById('roulette-overlay');
+      const wheel = document.getElementById('roulette-wheel');
+      const statusEl = document.getElementById('roulette-status');
+
+      if (rouletteTimer) clearTimeout(rouletteTimer);
+      rBox.classList.add('active');
+      statusEl.textContent = `${ev.donor_name}님 룰렛 회전 중...`;
+      statusEl.className = 'mt-2.5 text-xs font-extrabold text-pink-200 tracking-wide';
+
+      // 0deg (top) is gold JACKPOT slice (315~45deg); 90deg or 270deg is dark miss slice
+      const targetMod = ev.jackpot_hit ? 0 : 90;
+      const baseSpins = 360 * 5;
+      const nextBase = currentWheelDeg - (currentWheelDeg % 360) + baseSpins;
+      currentWheelDeg = nextBase + targetMod;
+
+      wheel.style.transition = 'none';
+      void wheel.offsetWidth;
+      wheel.style.transition = 'transform 3.2s cubic-bezier(0.12, 0.85, 0.18, 1)';
+      wheel.style.transform = `rotate(${currentWheelDeg}deg)`;
+
+      rouletteTimer = setTimeout(() => {
+        if (ev.jackpot_hit) {
+          statusEl.textContent = 'JACKPOT 당첨!!';
+          statusEl.className = 'mt-2.5 text-sm font-extrabold text-amber-300';
+          setTimeout(() => {
+            rBox.classList.remove('active');
+            showJackpotOverTable(ev);
+          }, 500);
+        } else {
+          statusEl.textContent = '아쉽네요! 다음 기회에';
+          statusEl.className = 'mt-2.5 text-xs font-bold text-slate-300';
+          setTimeout(() => {
+            rBox.classList.remove('active');
+          }, 1200);
+        }
+      }, 3300);
+    }
+
     function render(data) {
       const { state, members, event } = data;
-      if (event && event.kind === 'jackpot') {
-        showJackpotOverTable(event);
+      if (event) {
+        if (event.roulette) {
+          spinRoulette(event);
+        } else if (event.kind === 'jackpot') {
+          showJackpotOverTable(event);
+        }
       }
 
       const sortFn = (a, b) => {

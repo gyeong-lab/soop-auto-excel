@@ -116,21 +116,34 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-800">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-2 border-t border-slate-800">
           <div>
             <label class="text-slate-400 block mb-1">최소 카운트(개)</label>
             <input id="min-count-input" type="number" min="1" onchange="updateState({min_balloon_count: this.value})"
                    class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-white" />
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">잭팟 적립률(%)</label>
-            <input id="jackpot-rate-input" type="number" min="0" max="100" step="0.5" onchange="updateState({jackpot_rate_pct: this.value})"
+            <label class="text-slate-400 block mb-1">잭팟 방식</label>
+            <select id="jackpot-mode-select" onchange="updateState({jackpot_mode: this.value})"
+                    class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white">
+              <option value="roulette">룰렛 확률</option>
+              <option value="digits">숫자 지정</option>
+            </select>
+          </div>
+          <div id="wrap-prob-pct">
+            <label class="text-slate-400 block mb-1">당첨 확률(%)</label>
+            <input id="jackpot-prob-input" type="number" min="0" max="100" step="0.5" onchange="updateState({jackpot_prob_pct: this.value})"
                    class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-white" />
           </div>
-          <div>
+          <div id="wrap-digits" class="hidden">
             <label class="text-slate-400 block mb-1">잭팟 숫자 설정</label>
             <input id="jackpot-digits-input" type="text" placeholder="예: 77,100,1004"
                    onchange="updateState({jackpot_digits: this.value})"
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">잭팟 적립률(%)</label>
+            <input id="jackpot-rate-input" type="number" min="0" max="100" step="0.5" onchange="updateState({jackpot_rate_pct: this.value})"
                    class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-white" />
           </div>
         </div>
@@ -326,6 +339,15 @@
       const minCountEl = document.getElementById('min-count-input');
       if (!minCountEl.matches(':focus')) {
         minCountEl.value = state.min_balloon_count || '10';
+      }
+      const jpMode = state.jackpot_mode || 'roulette';
+      document.getElementById('jackpot-mode-select').value = jpMode;
+      document.getElementById('wrap-prob-pct').classList.toggle('hidden', jpMode !== 'roulette');
+      document.getElementById('wrap-digits').classList.toggle('hidden', jpMode === 'roulette');
+
+      const jpProbEl = document.getElementById('jackpot-prob-input');
+      if (!jpProbEl.matches(':focus')) {
+        jpProbEl.value = state.jackpot_prob_pct ?? '10';
       }
       const jpRateEl = document.getElementById('jackpot-rate-input');
       if (!jpRateEl.matches(':focus')) {
