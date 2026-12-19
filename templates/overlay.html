@@ -14,13 +14,11 @@
     .excel-table-wrap {
       position: relative;
       display: inline-block;
-      background: #fff1f5;
-      border: 2.5px solid #f472b6;
-      border-radius: 16px;
+      background: #111114;
+      border: 3px solid #111114;
+      border-radius: 10px;
       overflow: hidden;
-      box-shadow:
-        0 0 24px rgba(244, 114, 182, 0.45),
-        0 10px 28px rgba(131, 24, 67, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
     }
     @keyframes jackpotPop {
       0% { opacity: 0; transform: scale(0.85); }
@@ -46,62 +44,57 @@
     }
     table.ov-table {
       border-collapse: collapse;
-      min-width: 390px;
+      min-width: 360px;
       text-align: center;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
     table.ov-table th,
     table.ov-table td {
-      border: 1px solid rgba(236, 72, 153, 0.28);
-      padding: 8px 16px;
+      border: 1.5px solid #18181b;
+      padding: 6px 14px;
       line-height: 1.25;
       white-space: nowrap;
     }
     table.ov-table thead th {
-      background: linear-gradient(180deg, #f472b6 0%, #ec4899 100%);
-      color: #ffffff;
-      font-size: 15px;
-      letter-spacing: 0.04em;
-      padding: 9px 16px;
-      border-bottom: 2px solid #db2777;
-      text-shadow: 0 1px 3px rgba(131, 24, 67, 0.45);
+      background: #121215;
+      color: #eba342;
+      font-size: 16px;
+      padding: 7px 14px;
     }
     table.ov-table tbody tr:nth-child(odd) td.col-rank {
-      background: #fbcfe8;
-      color: #9d174d;
+      background: #e09a36;
+      color: #111114;
     }
     table.ov-table tbody tr:nth-child(even) td.col-rank {
-      background: #f9a8d4;
-      color: #831843;
+      background: #cc8a2e;
+      color: #111114;
     }
     table.ov-table tbody tr:nth-child(odd) td.col-name {
-      background: #fce7f3;
-      color: #831843;
+      background: #9d681e;
+      color: #ffffff;
     }
     table.ov-table tbody tr:nth-child(even) td.col-name {
-      background: #fbcfe8;
-      color: #831843;
+      background: #7c5116;
+      color: #ffffff;
     }
     table.ov-table tbody tr:nth-child(odd) td.col-num {
-      background: #ffffff;
-      color: #be185d;
+      background: #f7be6d;
+      color: #111114;
     }
     table.ov-table tbody tr:nth-child(even) td.col-num {
-      background: #fff1f5;
-      color: #9d174d;
+      background: #e6ab55;
+      color: #111114;
     }
     table.ov-table tbody td {
       font-size: 17px;
-      transition: background 0.25s ease, color 0.25s ease;
     }
     table.ov-table tfoot td {
-      background: linear-gradient(180deg, #ec4899 0%, #db2777 100%);
-      color: #ffffff;
+      background: #121215;
+      color: #eba342;
       font-size: 18px;
-      padding: 9px 16px;
-      border-top: 2px solid #be185d;
-      text-shadow: 0 1px 3px rgba(131, 24, 67, 0.45);
+      padding: 7px 14px;
+      border-top: 2px solid #18181b;
     }
   </style>
 </head>
