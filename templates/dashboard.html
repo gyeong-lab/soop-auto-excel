@@ -404,7 +404,7 @@
               </select>
             </td>
             <td class="py-1.5 px-3 text-right font-mono font-bold ${signedAmt >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
-              ${signedAmt >= 0 ? '+' : ''}${fmtNum(signedAmt)}
+              ${d.is_jackpot ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">JACKPOT</span>' : ''}${signedAmt >= 0 ? '+' : ''}${fmtNum(signedAmt)}
             </td>
             <td class="py-1.5 px-2">
               <input type="text" value="${esc(d.note)}" placeholder="메모"
