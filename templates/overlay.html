@@ -89,6 +89,14 @@
     table.ov-table tbody td {
       font-size: 17px;
     }
+    table.ov-table tbody tr.team-header-row td {
+      background: #1f0d1a;
+      color: #f9a8d4;
+      font-size: 15px;
+      padding: 6px 14px;
+      border-top: 2px solid #f472b6;
+      border-bottom: 1.5px solid #18181b;
+    }
     table.ov-table tfoot td {
       background: #121215;
       color: #f472b6;
@@ -120,9 +128,6 @@
       </thead>
       <tbody id="ov-tbody"></tbody>
       <tfoot>
-        <tr id="ov-team-row" class="hidden">
-          <td colspan="4" id="ov-team-summary" class="text-xs font-bold text-pink-200 bg-[#18101c] py-1.5 px-3"></td>
-        </tr>
         <tr>
           <td></td>
           <td>총합</td>
@@ -159,42 +164,76 @@
     }
 
     function render(data) {
-      const { state, members, teams, event } = data;
+      const { state, members, event } = data;
       if (event && event.kind === 'jackpot') {
         showJackpotOverTable(event);
       }
 
-      const namedTeams = (teams || []).filter((t) => t.team);
-      const showTeamRow = (state?.active_mode === 'team_battle') && namedTeams.length > 0;
-      const teamRow = document.getElementById('ov-team-row');
-      teamRow.classList.toggle('hidden', !showTeamRow);
-      if (showTeamRow) {
-        document.getElementById('ov-team-summary').textContent =
-          namedTeams.map((t) => `${t.team}: ${fmtNum(t.total_score)}`).join('  |  ');
-      }
-
-      let sumScore = 0;
-      let sumBalloons = 0;
-      const sortedMembers = [...members].sort((a, b) => {
+      const sortFn = (a, b) => {
         const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
         if (scoreDiff !== 0) return scoreDiff;
         return Number(b.total_balloons ?? b.score ?? 0) - Number(a.total_balloons ?? a.score ?? 0);
-      });
-      document.getElementById('ov-tbody').innerHTML = sortedMembers.map((m, idx) => {
-        const s = Number(m.score || 0);
-        const b = Number(m.total_balloons ?? m.score ?? 0);
-        sumScore += s;
-        sumBalloons += b;
-        const label = m.team ? `${m.name}(${m.team})` : m.name;
-        return `
-          <tr>
-            <td class="col-rank">${idx + 1}</td>
-            <td class="col-name">${esc(label)}</td>
-            <td class="col-num font-mono">${fmtNum(s)}</td>
-            <td class="col-num font-mono">${fmtNum(b)}</td>
-          </tr>
-        `;
-      }).join('');
+      };
+
+      let sumScore = 0;
+      let sumBalloons = 0;
+      const isTeamBattle = state?.active_mode === 'team_battle';
+
+      if (isTeamBattle) {
+        const groups = new Map();
+        for (const m of members) {
+          const teamName = (m.team || '').trim() || '무소속';
+          if (!groups.has(teamName)) {
+            groups.set(teamName, { teamName, members: [], scoreSum: 0, balloonSum: 0 });
+          }
+          const g = groups.get(teamName);
+          const s = Number(m.score || 0);
+          const b = Number(m.total_balloons ?? m.score ?? 0);
+          g.members.push(m);
+          g.scoreSum += s;
+          g.balloonSum += b;
+          sumScore += s;
+          sumBalloons += b;
+        }
+        const sortedTeams = Array.from(groups.values()).sort((a, b) => b.scoreSum - a.scoreSum || b.balloonSum - a.balloonSum);
+        document.getElementById('ov-tbody').innerHTML = sortedTeams.map((g, tIdx) => {
+          g.members.sort(sortFn);
+          const headerRow = `
+            <tr class="team-header-row">
+              <td>${tIdx + 1}팀</td>
+              <td>${esc(g.teamName)} 합계</td>
+              <td class="font-mono">${fmtNum(g.scoreSum)}</td>
+              <td class="font-mono">${fmtNum(g.balloonSum)}</td>
+            </tr>
+          `;
+          const memberRows = g.members.map((m, idx) => `
+            <tr>
+              <td class="col-rank">${idx + 1}</td>
+              <td class="col-name">${esc(m.name)}</td>
+              <td class="col-num font-mono">${fmtNum(m.score)}</td>
+              <td class="col-num font-mono">${fmtNum(m.total_balloons ?? m.score)}</td>
+            </tr>
+          `).join('');
+          return headerRow + memberRows;
+        }).join('');
+      } else {
+        const sortedMembers = [...members].sort(sortFn);
+        document.getElementById('ov-tbody').innerHTML = sortedMembers.map((m, idx) => {
+          const s = Number(m.score || 0);
+          const b = Number(m.total_balloons ?? m.score ?? 0);
+          sumScore += s;
+          sumBalloons += b;
+          const label = m.team ? `${m.name}(${m.team})` : m.name;
+          return `
+            <tr>
+              <td class="col-rank">${idx + 1}</td>
+              <td class="col-name">${esc(label)}</td>
+              <td class="col-num font-mono">${fmtNum(s)}</td>
+              <td class="col-num font-mono">${fmtNum(b)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
 
       document.getElementById('total-score').textContent = fmtNum(sumScore);
       document.getElementById('total-cumul').textContent = fmtNum(sumBalloons);
