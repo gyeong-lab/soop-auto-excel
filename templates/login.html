@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOOP 자동 엑셀 프로그램 - 로그인</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+  <div class="max-w-4xl w-full grid md:grid-cols-2 gap-6 items-stretch">
+    <!-- Left: Service Intro -->
+    <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/60 border border-slate-800 rounded-2xl p-8 flex flex-col justify-between shadow-2xl">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-semibold mb-4 border border-sky-500/30">
+          SOOP 실시간 자동화
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-white mb-3">
+          SOOP 자동 엑셀 프로그램
+        </h1>
+        <p class="text-sm text-slate-300 leading-relaxed mb-6">
+          자동 엑셀은 SOOP(숲)에서 사용할 수 있는 실시간 자동화 프로그램으로,
+          팀전, 멀티엑셀, 배틀, 팀배틀, 한방, 잭팟 등 다양한 콘텐츠 기능과
+          후원 상세 내역 및 플단을 정리하여 보여주는 편의 기능들을 제공합니다.
+        </p>
+        <ul class="space-y-2.5 text-sm text-slate-300">
+          <li class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            SOOP 실시간 별풍선·애드벌룬 자동 수집 및 점수 표시
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+            팀전 / 멀티엑셀 / 배틀 / 한방·잭팟 실시간 OBS 오버레이
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            후원 상세 내역, 플단 순위 집계 및 엑셀(CSV) 내보내기
+          </li>
+        </ul>
+      </div>
+
+      <div class="mt-8 pt-6 border-t border-slate-800/80 flex items-center justify-between">
+        <span class="text-xs text-slate-400">기본 체험 계정: <code class="text-sky-300">admin / 1234</code></span>
+        <a href="https://pf.kakao.com/_WnxoBb/chat" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-semibold text-xs transition">
+          카카오톡 문의하기
+        </a>
+      </div>
+    </div>
+
+    <!-- Right: Login / Register Form -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl flex flex-col justify-center">
+      <div class="flex gap-2 mb-6 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button type="button" id="tab-login" onclick="switchTab('login')"
+                class="flex-1 py-2 text-sm font-semibold rounded-lg bg-sky-600 text-white transition">
+          로그인
+        </button>
+        <button type="button" id="tab-register" onclick="switchTab('register')"
+                class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition">
+          회원가입
+        </button>
+      </div>
+
+      {% if error %}
+      <div class="mb-4 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-sm">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form id="form-login" method="post" action="/login" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">아이디</label>
+          <input type="text" name="username" id="login-username" required
+                 placeholder="아이디를 입력하세요"
+                 class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">비밀번호</label>
+          <input type="password" name="password" id="login-password" required
+                 placeholder="비밀번호를 입력하세요"
+                 class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input type="checkbox" name="remember" id="remember-check" value="1" class="rounded bg-slate-950 border-slate-700 text-sky-500" />
+          아이디 비밀번호 저장 (로그인 유지)
+        </label>
+        <button type="submit"
+                class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm transition shadow-lg shadow-sky-600/20">
+          로그인
+        </button>
+      </form>
+
+      <form id="form-register" method="post" action="/register" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">아이디 (3자 이상)</label>
+          <input type="text" name="username" required minlength="3"
+                 placeholder="사용할 아이디"
+                 class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">닉네임 / 방송국명</label>
+          <input type="text" name="display_name"
+                 placeholder="예: 크루 스튜디오"
+                 class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">비밀번호 (4자 이상)</label>
+          <input type="password" name="password" required minlength="4"
+                 placeholder="비밀번호"
+                 class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <button type="submit"
+                class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">
+          계정 생성하고 시작하기
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+      document.getElementById('form-register').classList.toggle('hidden', isLogin);
+      document.getElementById('tab-login').className = isLogin
+        ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-sky-600 text-white transition'
+        : 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      document.getElementById('tab-register').className = !isLogin
+        ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white transition'
+        : 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition';
+    }
+
+    // Save/load username in localStorage when remember is checked
+    const savedId = localStorage.getItem('soop_saved_id');
+    if (savedId) {
+      document.getElementById('login-username').value = savedId;
+      document.getElementById('remember-check').checked = true;
+    }
+    document.getElementById('form-login').addEventListener('submit', () => {
+      if (document.getElementById('remember-check').checked) {
+        localStorage.setItem('soop_saved_id', document.getElementById('login-username').value);
+      } else {
+        localStorage.removeItem('soop_saved_id');
+      }
+    });
+  </script>
+</body>
+</html>

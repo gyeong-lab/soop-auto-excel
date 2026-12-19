@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOOP 자동 엑셀 대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <!-- Top Navbar -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-lg font-bold text-white">SOOP 자동 엑셀</span>
+        <span id="soop-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">
+          연결 대기 중
+        </span>
+      </div>
+
+      <!-- SOOP Streamer Connect -->
+      <div class="flex items-center gap-2">
+        <input id="streamer-id" type="text" placeholder="SOOP 스트리머 ID"
+               class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-sm w-44 focus:border-sky-500 focus:outline-none" />
+        <button onclick="connectSoop()"
+                class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">
+          SOOP 연결
+        </button>
+        <button onclick="disconnectSoop()"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+          중지
+        </button>
+      </div>
+
+      <!-- Overlay & Auth -->
+      <div class="flex items-center gap-2">
+        <button onclick="copyOverlayUrl()"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+          OBS 오버레이 URL 복사
+        </button>
+        <a href="/overlay" target="_blank"
+           class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">
+          OBS 오버레이 열기
+        </a>
+        <span class="text-xs text-slate-400 ml-2">{{ username }}</span>
+        <a href="/logout" class="text-xs text-rose-400 hover:text-rose-300 ml-1">로그아웃</a>
+      </div>
+    </div>
+    <div id="soop-status-msg" class="max-w-[1440px] mx-auto px-4 pb-2 text-xs text-slate-400"></div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto p-4 space-y-4">
+    <!-- Top Section: Final Member Totals (Synced with OBS) & Mode Controls -->
+    <div class="grid lg:grid-cols-12 gap-4">
+      <!-- Member Final Scores -->
+      <section class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">멤버별 최종 개수 (OBS 실시간 연동)</h2>
+            <p class="text-xs text-slate-400">아래 엑셀 표에서 개수·기여도·(+/-)를 수정하면 최종 개수가 자동 재계산되어 OBS에 즉시 반영됩니다.</p>
+          </div>
+          <div id="team-totals" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="members-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <!-- Add Member Form -->
+        <form onsubmit="addMember(event)" class="mt-3 pt-3 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <input id="new-name" required placeholder="새 멤버 이름" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800" />
+          <input id="new-team" placeholder="팀명 (선택)" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800" />
+          <input id="new-keyword" placeholder="자동매칭 키워드" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800" />
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">+ 멤버 추가</button>
+        </form>
+      </section>
+
+      <!-- Mode & Quick Settings -->
+      <section class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+        <div>
+          <div class="text-xs font-semibold text-slate-400 mb-2">방송 모드</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-mode="multi_excel" onclick="setMode('multi_excel')" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800">멀티엑셀</button>
+            <button data-mode="team_battle" onclick="setMode('team_battle')" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800">팀배틀</button>
+            <button data-mode="battle" onclick="setMode('battle')" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800">배틀</button>
+            <button data-mode="hanbang_jackpot" onclick="setMode('hanbang_jackpot')" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800">잭팟</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-800">
+          <div>
+            <label class="text-slate-400 block mb-1">배율</label>
+            <select id="multiplier-select" onchange="updateState({multiplier: this.value})"
+                    class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800">
+              <option value="1">1배</option>
+              <option value="2">2배</option>
+              <option value="3">3배</option>
+              <option value="5">5배</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">잭팟 ON / OFF</label>
+            <button type="button" id="jackpot-toggle-btn" onclick="toggleJackpot()"
+                    class="w-full py-1.5 rounded-lg font-bold transition bg-amber-500/20 border border-amber-500/40 text-amber-300">
+              잭팟 ON
+            </button>
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">잭팟 풀</label>
+            <div id="jackpot-pool-display" class="px-2 py-1.5 rounded-lg bg-slate-950 border border-amber-500/30 text-amber-300 font-bold text-center">0</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-800">
+          <div>
+            <label class="text-slate-400 block mb-1">최소 카운트(개)</label>
+            <input id="min-count-input" type="number" min="1" onchange="updateState({min_balloon_count: this.value})"
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none text-white" />
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">잭팟 숫자 설정 (콤마 구분)</label>
+            <input id="jackpot-digits-input" type="text" placeholder="예: 77,100,1004,10000"
+                   onchange="updateState({jackpot_digits: this.value})"
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-white" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800 text-xs">
+          <button onclick="resetScores()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 font-semibold hover:bg-rose-600/30">
+            전체 초기화
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Main Excel Table Section -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="tab-excel" onclick="switchView('excel')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white">
+            실시간 자동 엑셀 기록표
+          </button>
+          <button id="tab-pladan" onclick="switchView('pladan')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">
+            플단(후원자) 누적 순위
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="search-input" type="text" oninput="render()" placeholder="닉네임·아이디·기여도 검색"
+                 class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs w-48 focus:border-sky-500 focus:outline-none" />
+          <button onclick="undoDonation()" class="px-3 py-1.5 rounded-lg bg-amber-600/20 border border-amber-500/40 text-amber-300 text-xs font-semibold">
+            마지막 행 되돌리기
+          </button>
+          <a href="/api/donations/export"
+             class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
+            엑셀(.xlsx) 다운로드
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick Manual Entry Bar -->
+      <form onsubmit="addDonationRow(event)" class="grid grid-cols-2 sm:grid-cols-7 gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+        <input id="add-donor-name" required placeholder="후원자 닉네임" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700" />
+        <input id="add-donor-id" placeholder="후원자 아이디" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700" />
+        <input id="add-amount" type="number" min="1" value="100" required placeholder="별풍선 개수" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700" />
+        <select id="add-sign" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-bold">
+          <option value="1" class="text-sky-400">+ 플러스 (추가)</option>
+          <option value="-1" class="text-rose-400">- 마이너스 (차감)</option>
+        </select>
+        <select id="add-member" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700">
+          <option value="">미지정 (또는 키워드 자동)</option>
+        </select>
+        <input id="add-note" placeholder="메모 / 채팅" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700" />
+        <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+          + 기록 추가
+        </button>
+      </form>
+
+      <!-- Editable Excel Table -->
+      <div id="view-excel" class="overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2.5 px-3 w-36">시간</th>
+              <th class="py-2.5 px-2">후원자 닉네임</th>
+              <th class="py-2.5 px-2">후원자 아이디</th>
+              <th class="py-2.5 px-2 w-28">개수</th>
+              <th class="py-2.5 px-2 w-24 text-center">+ / -</th>
+              <th class="py-2.5 px-2 w-36">기여도 (대상 멤버)</th>
+              <th class="py-2.5 px-3 w-28 text-right">최종 반영</th>
+              <th class="py-2.5 px-2 w-24">메모</th>
+              <th class="py-2.5 px-2 w-16 text-center">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="excel-tbody" class="divide-y divide-slate-800/70 bg-slate-900/40"></tbody>
+        </table>
+      </div>
+
+      <!-- Pladan View -->
+      <div id="view-pladan" class="hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+  </main>
+
+  <!-- Member Edit Modal -->
+  <div id="edit-member-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <form onsubmit="saveMemberEdit(event)" class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-2xl text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">멤버 정보 수정</h3>
+        <button type="button" onclick="closeEditMember()" class="text-slate-400 hover:text-white">닫기</button>
+      </div>
+      <input type="hidden" id="edit-m-id" />
+      <div>
+        <label class="text-slate-400 block mb-1">멤버 이름</label>
+        <input id="edit-m-name" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-sky-500 focus:outline-none" />
+      </div>
+      <div>
+        <label class="text-slate-400 block mb-1">팀명 (선택)</label>
+        <input id="edit-m-team" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-sky-500 focus:outline-none" />
+      </div>
+      <div>
+        <label class="text-slate-400 block mb-1">자동매칭 키워드 (콤마 구분)</label>
+        <input id="edit-m-keyword" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-sky-500 focus:outline-none" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeEditMember()" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">취소</button>
+        <button type="submit" class="flex-1 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    let snapshot = null;
+
+    function fmtNum(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+    function fmtTime(sec) {
+      const s = Math.max(0, Number(sec || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.onmessage = (e) => {
+        snapshot = JSON.parse(e.data);
+        render();
+      };
+      ws.onclose = () => setTimeout(connectWS, 2000);
+    }
+
+    function render() {
+      if (!snapshot) return;
+      const { state, members, teams, donations, pladan, soop } = snapshot;
+
+      // SOOP status
+      const badge = document.getElementById('soop-badge');
+      const statusMap = {
+        connected: ['SOOP 실시간 연결됨', 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'],
+        connecting: ['SOOP 연결 중...', 'bg-sky-500/20 text-sky-300'],
+        offline: ['방송 오프라인', 'bg-amber-500/20 text-amber-300'],
+        error: ['연결 오류', 'bg-rose-500/20 text-rose-300'],
+        disconnected: ['연결 대기 중', 'bg-slate-800 text-slate-300'],
+      };
+      const [label, cls] = statusMap[soop.status] || statusMap.disconnected;
+      badge.textContent = label;
+      badge.className = `px-2.5 py-1 rounded-full text-xs font-semibold ${cls}`;
+      document.getElementById('soop-status-msg').textContent = soop.message || '';
+
+      if (!document.getElementById('streamer-id').matches(':focus') && state.streamer_id) {
+        document.getElementById('streamer-id').value = state.streamer_id;
+      }
+
+      // Mode buttons
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        const active = btn.dataset.mode === state.active_mode;
+        btn.className = active
+          ? 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white'
+          : 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+
+      document.getElementById('multiplier-select').value = state.multiplier || '1';
+      const jpOn = (state.jackpot_enabled ?? '1') === '1';
+      const jpBtn = document.getElementById('jackpot-toggle-btn');
+      jpBtn.textContent = jpOn ? '잭팟 ON' : '잭팟 OFF';
+      jpBtn.className = jpOn
+        ? 'w-full py-1.5 rounded-lg font-bold transition bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
+        : 'w-full py-1.5 rounded-lg font-bold transition bg-slate-800 border border-slate-700 text-slate-400 hover:bg-slate-700';
+      document.getElementById('jackpot-pool-display').textContent = jpOn ? `${fmtNum(state.jackpot_pool)} 개` : 'OFF';
+      const minCountEl = document.getElementById('min-count-input');
+      if (!minCountEl.matches(':focus')) {
+        minCountEl.value = state.min_balloon_count || '10';
+      }
+      const jpDigitsEl = document.getElementById('jackpot-digits-input');
+      if (!jpDigitsEl.matches(':focus')) {
+        jpDigitsEl.value = state.jackpot_digits || '';
+      }
+
+      // Team totals badges
+      document.getElementById('team-totals').innerHTML = teams.filter((t) => t.team).map((t) => `
+        <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+          <span class="text-slate-400">${esc(t.team)}</span>
+          <span class="font-bold text-sky-300 ml-1">${fmtNum(t.total_score)}</span>
+        </span>
+      `).join('');
+
+      // Member cards
+      document.getElementById('members-grid').innerHTML = members.map((m, idx) => {
+        return `
+          <div class="p-3 rounded-xl border bg-slate-950/70 border-slate-800">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-400">${idx + 1}.</span>
+                <span class="font-bold text-white text-sm">${esc(m.name)}</span>
+                ${m.team ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${esc(m.team)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEditMember(${m.id})" class="text-slate-400 hover:text-sky-300 text-[11px]">수정</button>
+                <button onclick="deleteMember(${m.id})" class="text-slate-500 hover:text-rose-400 text-[11px]">삭제</button>
+              </div>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <div>
+                <span class="font-mono font-bold text-lg ${m.score < 0 ? 'text-rose-400' : 'text-sky-400'}">${fmtNum(m.score)}</span>
+                <span class="text-[11px] text-slate-400 ml-1.5">누적 ${fmtNum(m.total_balloons ?? m.score)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Quick add member dropdown
+      const addMemberSelect = document.getElementById('add-member');
+      const prevAddVal = addMemberSelect.value;
+      addMemberSelect.innerHTML = '<option value="">미지정 (또는 키워드 자동)</option>' +
+        members.map((m) => `<option value="${m.id}">${esc(m.name)}${m.team ? ` (${esc(m.team)})` : ''}</option>`).join('');
+      addMemberSelect.value = prevAddVal;
+
+      // Avoid wiping out an actively focused text/number input while user is typing
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.tagName === 'INPUT' && activeEl.closest('#excel-tbody')) {
+        return;
+      }
+
+      // Filter donations
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const filtered = q
+        ? donations.filter((d) =>
+            (d.donor_name || '').toLowerCase().includes(q) ||
+            (d.donor_id || '').toLowerCase().includes(q) ||
+            (d.member_name || '').toLowerCase().includes(q) ||
+            (d.note || '').toLowerCase().includes(q)
+          )
+        : donations;
+
+      // Render Excel Table
+      document.getElementById('excel-tbody').innerHTML = filtered.map((d) => {
+        const sign = Number(d.sign ?? 1);
+        const signedAmt = sign * Number(d.amount || 0);
+        const memberOptions = `<option value="0" ${!d.member_id ? 'selected' : ''}>미지정</option>` +
+          members.map((m) => `<option value="${m.id}" ${d.member_id === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-1.5 px-3 text-slate-400 font-mono text-[11px]">${esc(d.created_at)}</td>
+            <td class="py-1.5 px-2">
+              <input type="text" value="${esc(d.donor_name)}"
+                     onchange="editDonation(${d.id}, {donor_name: this.value})"
+                     class="w-full px-2 py-1 rounded bg-slate-950/80 border border-slate-800 focus:border-sky-500 focus:outline-none text-white font-semibold" />
+            </td>
+            <td class="py-1.5 px-2">
+              <input type="text" value="${esc(d.donor_id)}" placeholder="-"
+                     onchange="editDonation(${d.id}, {donor_id: this.value})"
+                     class="w-full px-2 py-1 rounded bg-slate-950/80 border border-slate-800 focus:border-sky-500 focus:outline-none text-slate-300" />
+            </td>
+            <td class="py-1.5 px-2">
+              <input type="number" min="0" value="${d.amount}"
+                     onchange="editDonation(${d.id}, {amount: Number(this.value)})"
+                     class="w-full px-2 py-1 rounded bg-slate-950/80 border border-slate-800 focus:border-sky-500 focus:outline-none font-mono text-right text-white" />
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <button type="button" onclick="editDonation(${d.id}, {sign: ${sign > 0 ? -1 : 1}})"
+                      class="w-full py-1 px-2 rounded font-extrabold text-sm transition ${sign > 0 ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'}">
+                ${sign > 0 ? '+' : '-'}
+              </button>
+            </td>
+            <td class="py-1.5 px-2">
+              <select onchange="editDonation(${d.id}, {member_id: Number(this.value)})"
+                      class="w-full px-2 py-1 rounded bg-slate-950/80 border border-slate-800 focus:border-sky-500 focus:outline-none text-sky-200 font-semibold">
+                ${memberOptions}
+              </select>
+            </td>
+            <td class="py-1.5 px-3 text-right font-mono font-bold ${signedAmt >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+              ${signedAmt >= 0 ? '+' : ''}${fmtNum(signedAmt)}
+            </td>
+            <td class="py-1.5 px-2">
+              <input type="text" value="${esc(d.note)}" placeholder="메모"
+                     onchange="editDonation(${d.id}, {note: this.value})"
+                     class="w-full px-2 py-1 rounded bg-slate-950/80 border border-slate-800 focus:border-sky-500 focus:outline-none text-slate-400" />
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <button type="button" onclick="deleteDonation(${d.id})"
+                      class="px-2 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300">
+                삭제
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="9" class="py-8 text-center text-slate-500">기록된 후원 내역이 없습니다. 상단에서 추가하거나 SOOP 방송을 연결해 주세요.</td></tr>`;
+
+      // Render Pladan View
+      document.getElementById('view-pladan').innerHTML = pladan.map((p, idx) => `
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">${idx + 1}위</span>
+              <span class="font-bold text-white text-sm">${esc(p.donor_name)}</span>
+              ${p.donor_id ? `<span class="text-slate-500">(${esc(p.donor_id)})</span>` : ''}
+            </div>
+            <span class="font-mono font-bold text-amber-300 text-sm">${fmtNum(p.total_amount)} 개</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${p.breakdown.map((b) => `<span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">${esc(b.member_name)}: ${fmtNum(b.amount)}</span>`).join('')}
+          </div>
+        </div>
+      `).join('') || '<div class="col-span-full text-center text-slate-500 text-xs py-8">집계된 플단이 없습니다.</div>';
+    }
+
+    async function api(url, method = 'POST', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.detail || `요청 실패 (${res.status})`);
+        throw new Error(data.detail || 'API Error');
+      }
+      return data;
+    }
+
+    function setMode(mode) { updateState({ active_mode: mode }); }
+    async function toggleJackpot() {
+      const cur = (snapshot?.state?.jackpot_enabled ?? '1') === '1';
+      await updateState({ jackpot_enabled: cur ? '0' : '1' });
+      await refreshNow();
+    }
+    function updateState(obj) { return api('/api/state', 'POST', obj); }
+    function deleteMember(id) { return api(`/api/members/${id}`, 'DELETE'); }
+
+    function openEditMember(id) {
+      if (!snapshot) return;
+      const m = snapshot.members.find((x) => x.id === id);
+      if (!m) return;
+      document.getElementById('edit-m-id').value = m.id;
+      document.getElementById('edit-m-name').value = m.name;
+      document.getElementById('edit-m-team').value = m.team;
+      document.getElementById('edit-m-keyword').value = m.keyword || '';
+      const modal = document.getElementById('edit-member-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditMember() {
+      const modal = document.getElementById('edit-member-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveMemberEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-m-id').value;
+      await api(`/api/members/${id}`, 'PATCH', {
+        name: document.getElementById('edit-m-name').value,
+        team: document.getElementById('edit-m-team').value,
+        keyword: document.getElementById('edit-m-keyword').value,
+      });
+      closeEditMember();
+      snapshot = await api('/api/snapshot', 'GET');
+      render();
+    }
+    async function refreshNow() {
+      snapshot = await api('/api/snapshot', 'GET');
+      render();
+    }
+    async function resetScores() { if (confirm('모든 후원 기록과 멤버 점수를 0으로 초기화할까요?')) { await api('/api/scores/reset'); await refreshNow(); } }
+    async function undoDonation() { await api('/api/donations/undo'); await refreshNow(); }
+    async function editDonation(id, patch) {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+        document.activeElement.blur();
+      }
+      await api(`/api/donations/${id}`, 'PATCH', patch);
+      await refreshNow();
+    }
+    async function deleteDonation(id) { await api(`/api/donations/${id}`, 'DELETE'); await refreshNow(); }
+
+    function connectSoop() {
+      const sid = document.getElementById('streamer-id').value.trim();
+      if (!sid) return alert('SOOP 스트리머 ID를 입력하세요.');
+      return api('/api/soop/connect', 'POST', { streamer_id: sid });
+    }
+    function disconnectSoop() { return api('/api/soop/disconnect'); }
+
+    async function addMember(e) {
+      e.preventDefault();
+      await api('/api/members', 'POST', {
+        name: document.getElementById('new-name').value,
+        team: document.getElementById('new-team').value,
+        keyword: document.getElementById('new-keyword').value,
+      });
+      document.getElementById('new-name').value = '';
+      document.getElementById('new-keyword').value = '';
+    }
+
+    async function addDonationRow(e) {
+      e.preventDefault();
+      const mid = document.getElementById('add-member').value;
+      const res = await api('/api/soop/simulate', 'POST', {
+        donor_name: document.getElementById('add-donor-name').value,
+        donor_id: document.getElementById('add-donor-id').value,
+        amount: Number(document.getElementById('add-amount').value || 1),
+        sign: Number(document.getElementById('add-sign').value || 1),
+        member_id: mid ? Number(mid) : null,
+        note: document.getElementById('add-note').value,
+      });
+      if (res.ignored) {
+        alert(res.message);
+      }
+      document.getElementById('add-note').value = '';
+    }
+
+    function switchView(view) {
+      const isExcel = view === 'excel';
+      document.getElementById('view-excel').classList.toggle('hidden', !isExcel);
+      document.getElementById('view-pladan').classList.toggle('hidden', isExcel);
+      document.getElementById('tab-excel').className = isExcel
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300';
+      document.getElementById('tab-pladan').className = !isExcel
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300';
+    }
+
+    function copyOverlayUrl() {
+      const url = `${location.origin}/overlay`;
+      navigator.clipboard.writeText(url);
+      alert(`OBS 브라우저 소스 URL이 복사되었습니다:\n${url}`);
+    }
+
+    refreshNow().catch(() => {});
+    connectWS();
+  </script>
+</body>
+</html>

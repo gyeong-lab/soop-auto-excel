@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: soop-auto-excel
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: soop-auto-excel-db
+          property: connectionString
+      - key: SOOP_EXCEL_SECRET
+        generateValue: true
+
+databases:
+  - name: soop-auto-excel-db
+    plan: basic-256mb

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOOP 자동 엑셀 OBS 오버레이</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: transparent !important;
+      overflow: hidden;
+      font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    }
+    .excel-table-wrap {
+      display: inline-block;
+      background: #111115;
+      border: 3px solid #111115;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    table.ov-table {
+      border-collapse: collapse;
+      min-width: 360px;
+      text-align: center;
+      font-weight: 800;
+    }
+    table.ov-table th,
+    table.ov-table td {
+      border: 1.5px solid #18181b;
+      padding: 6px 14px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    table.ov-table thead th {
+      background: #121216;
+      color: #f472b6;
+      font-size: 16px;
+      padding: 7px 14px;
+    }
+    table.ov-table tbody tr:nth-child(odd) td.col-rank {
+      background: #ec4899;
+      color: #111115;
+    }
+    table.ov-table tbody tr:nth-child(even) td.col-rank {
+      background: #db2777;
+      color: #111115;
+    }
+    table.ov-table tbody tr:nth-child(odd) td.col-name {
+      background: #9d174d;
+      color: #ffffff;
+    }
+    table.ov-table tbody tr:nth-child(even) td.col-name {
+      background: #831843;
+      color: #ffffff;
+    }
+    table.ov-table tbody tr:nth-child(odd) td.col-num {
+      background: #fbcfe8;
+      color: #111115;
+    }
+    table.ov-table tbody tr:nth-child(even) td.col-num {
+      background: #f9a8d4;
+      color: #111115;
+    }
+    table.ov-table tbody td {
+      font-size: 17px;
+    }
+    table.ov-table tfoot td {
+      background: #121216;
+      color: #f472b6;
+      font-size: 18px;
+      padding: 7px 14px;
+      border-top: 2px solid #18181b;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85) translateY(12px); opacity: 0; }
+      15% { transform: scale(1.04) translateY(0); opacity: 1; }
+      85% { transform: scale(1) translateY(0); opacity: 1; }
+      100% { transform: scale(0.95) translateY(-8px); opacity: 0; }
+    }
+    .animate-pop { animation: popIn 4s ease forwards; }
+  </style>
+</head>
+<body class="p-3 select-none">
+  <!-- Live Event Alert Banner -->
+  <div id="alert-box" class="fixed top-3 right-3 z-50 pointer-events-none"></div>
+
+  <!-- Compact Excel-style Scoreboard -->
+  <div class="excel-table-wrap">
+    <table class="ov-table">
+      <thead>
+        <tr>
+          <th>순위</th>
+          <th>스트리머</th>
+          <th>점수↓</th>
+          <th>누적</th>
+        </tr>
+      </thead>
+      <tbody id="ov-tbody"></tbody>
+      <tfoot>
+        <tr>
+          <td></td>
+          <td>총합</td>
+          <td id="total-score" class="font-mono">0</td>
+          <td id="total-cumul" class="font-mono">0</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <script>
+    function fmtNum(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function showAlert(ev) {
+      if (!ev) return;
+      const box = document.getElementById('alert-box');
+      const isJackpot = ev.kind === 'jackpot';
+      const badge = isJackpot ? 'JACKPOT 당첨!' : '별풍선 후원';
+
+      const el = document.createElement('div');
+      el.className = 'animate-pop px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-fuchsia-600 border-2 border-pink-300 shadow-2xl text-center text-white';
+      el.innerHTML = `
+        <div class="text-[11px] font-extrabold tracking-wider opacity-90">${badge}</div>
+        <div class="text-base font-extrabold mt-0.5">${esc(ev.donor_name)} → ${esc(ev.member_name)} (${ev.points >= 0 ? '+' : ''}${fmtNum(ev.points)})</div>
+      `;
+      box.innerHTML = '';
+      box.appendChild(el);
+    }
+
+    function render(data) {
+      const { members, event } = data;
+      if (event) showAlert(event);
+
+      let sumScore = 0;
+      let sumBalloons = 0;
+      const sortedMembers = [...members].sort((a, b) => {
+        const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+        if (scoreDiff !== 0) return scoreDiff;
+        return Number(b.total_balloons ?? b.score ?? 0) - Number(a.total_balloons ?? a.score ?? 0);
+      });
+      document.getElementById('ov-tbody').innerHTML = sortedMembers.map((m, idx) => {
+        const s = Number(m.score || 0);
+        const b = Number(m.total_balloons ?? m.score ?? 0);
+        sumScore += s;
+        sumBalloons += b;
+        const label = m.team ? `${m.name}(${m.team})` : m.name;
+        return `
+          <tr>
+            <td class="col-rank">${idx + 1}</td>
+            <td class="col-name">${esc(label)}</td>
+            <td class="col-num font-mono">${fmtNum(s)}</td>
+            <td class="col-num font-mono">${fmtNum(b)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('total-score').textContent = fmtNum(sumScore);
+      document.getElementById('total-cumul').textContent = fmtNum(sumBalloons);
+    }
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.onmessage = (e) => render(JSON.parse(e.data));
+      ws.onclose = () => setTimeout(connectWS, 2000);
+    }
+    connectWS();
+  </script>
+</body>
+</html>

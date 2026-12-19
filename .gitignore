@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.session_secret
+soop_excel.db
+soop_excel.db-*
+EXCEL/
+*.xlsx
