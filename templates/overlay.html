@@ -120,6 +120,9 @@
       </thead>
       <tbody id="ov-tbody"></tbody>
       <tfoot>
+        <tr id="ov-team-row" class="hidden">
+          <td colspan="4" id="ov-team-summary" class="text-xs font-bold text-pink-200 bg-[#18101c] py-1.5 px-3"></td>
+        </tr>
         <tr>
           <td></td>
           <td>총합</td>
@@ -156,9 +159,18 @@
     }
 
     function render(data) {
-      const { members, event } = data;
+      const { state, members, teams, event } = data;
       if (event && event.kind === 'jackpot') {
         showJackpotOverTable(event);
+      }
+
+      const namedTeams = (teams || []).filter((t) => t.team);
+      const showTeamRow = (state?.active_mode === 'team_battle') && namedTeams.length > 0;
+      const teamRow = document.getElementById('ov-team-row');
+      teamRow.classList.toggle('hidden', !showTeamRow);
+      if (showTeamRow) {
+        document.getElementById('ov-team-summary').textContent =
+          namedTeams.map((t) => `${t.team}: ${fmtNum(t.total_score)}`).join('  |  ');
       }
 
       let sumScore = 0;

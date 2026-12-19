@@ -131,16 +131,16 @@ class TestSoopAutoExcel(unittest.TestCase):
         self.assertEqual(latest_d["member_name"], "멤버A")
         self.assertEqual(latest_d["note"], "에이 화이팅!")
 
-        # Verify jackpot requires BOTH active_mode == hanbang_jackpot AND jackpot_enabled == 1
+        # Verify jackpot works in any mode when jackpot_enabled == 1, and disables when 0
         self.client.post("/api/state", json={"active_mode": "multi_excel", "jackpot_enabled": "1", "jackpot_digits": "555"})
-        r_wrong_mode = self.client.post("/api/soop/simulate", json={"donor_name": "팬2b", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
-        self.assertEqual(r_wrong_mode["event"]["kind"], "balloon")
+        r_general_on = self.client.post("/api/soop/simulate", json={"donor_name": "팬2b", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
+        self.assertEqual(r_general_on["event"]["kind"], "jackpot")
 
         self.client.post("/api/state", json={"active_mode": "hanbang_jackpot", "jackpot_enabled": "0", "jackpot_digits": "555"})
         r_off = self.client.post("/api/soop/simulate", json={"donor_name": "팬3", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertEqual(r_off["event"]["kind"], "balloon")
 
-        self.client.post("/api/state", json={"active_mode": "hanbang_jackpot", "jackpot_enabled": "1", "jackpot_digits": "555"})
+        self.client.post("/api/state", json={"active_mode": "team_battle", "jackpot_enabled": "1", "jackpot_digits": "555"})
         r_on = self.client.post("/api/soop/simulate", json={"donor_name": "팬4", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertEqual(r_on["event"]["kind"], "jackpot")
 
