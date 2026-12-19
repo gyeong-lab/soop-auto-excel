@@ -171,6 +171,21 @@ async def process_donation(
     except ValueError:
         prob_pct = 10.0
 
+    # Match tiered probability by balloon amount if configured
+    raw_tiers = state.get("jackpot_tiers", "").strip()
+    if raw_tiers:
+        try:
+            tiers = json.loads(raw_tiers)
+            if isinstance(tiers, list):
+                for t in tiers:
+                    t_min = int(t.get("min", 0))
+                    t_max = int(t.get("max", 0))
+                    if t_min <= amount <= t_max:
+                        prob_pct = max(0.0, min(100.0, float(t.get("prob", prob_pct))))
+                        break
+        except Exception:
+            pass
+
     is_roulette = jackpot_enabled and norm_sign > 0 and (jackpot_mode == "roulette" or len(jackpot_digits) == 0)
     if is_roulette:
         is_jackpot = (random.random() * 100.0) < prob_pct
@@ -605,6 +620,7 @@ async def api_update_state(payload: Dict[str, Any], _user: str = Depends(require
         "jackpot_enabled",
         "jackpot_mode",
         "jackpot_prob_pct",
+        "jackpot_tiers",
         "jackpot_rate_pct",
         "jackpot_digits",
         "battle_title",

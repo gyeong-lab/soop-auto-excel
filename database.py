@@ -179,6 +179,7 @@ def init_db() -> None:
             "jackpot_enabled": "1",
             "jackpot_mode": "roulette",
             "jackpot_prob_pct": "10",
+            "jackpot_tiers": '[{"min": 10, "max": 99, "prob": 5}, {"min": 100, "max": 999, "prob": 15}, {"min": 1000, "max": 999999, "prob": 50}]',
             "jackpot_rate_pct": "5",
             "min_balloon_count": "10",
             "jackpot_pool": "0",

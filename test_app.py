@@ -148,16 +148,17 @@ class TestSoopAutoExcel(unittest.TestCase):
         r_on = self.client.post("/api/soop/simulate", json={"donor_name": "팬4", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertEqual(r_on["event"]["kind"], "jackpot")
 
-        # Verify roulette mode (100% chance hits, 0% misses)
-        self.client.post("/api/state", json={"jackpot_enabled": "1", "jackpot_mode": "roulette", "jackpot_prob_pct": "100"})
-        r_roul_hit = self.client.post("/api/soop/simulate", json={"donor_name": "룰렛팬", "amount": 100, "sign": 1, "member_id": member_a["id"]}).json()
-        self.assertTrue(r_roul_hit["event"]["roulette"])
-        self.assertTrue(r_roul_hit["event"]["jackpot_hit"])
-
-        self.client.post("/api/state", json={"jackpot_enabled": "1", "jackpot_mode": "roulette", "jackpot_prob_pct": "0"})
-        r_roul_miss = self.client.post("/api/soop/simulate", json={"donor_name": "룰렛팬2", "amount": 100, "sign": 1, "member_id": member_a["id"]}).json()
+        # Verify roulette tiered probability (10~99 = 0%, 100~500 = 100%)
+        import json
+        tiers_json = json.dumps([{"min": 10, "max": 99, "prob": 0}, {"min": 100, "max": 500, "prob": 100}])
+        self.client.post("/api/state", json={"jackpot_enabled": "1", "jackpot_mode": "roulette", "jackpot_tiers": tiers_json})
+        r_roul_miss = self.client.post("/api/soop/simulate", json={"donor_name": "룰렛팬50", "amount": 50, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertTrue(r_roul_miss["event"]["roulette"])
         self.assertFalse(r_roul_miss["event"]["jackpot_hit"])
+
+        r_roul_hit = self.client.post("/api/soop/simulate", json={"donor_name": "룰렛팬200", "amount": 200, "sign": 1, "member_id": member_a["id"]}).json()
+        self.assertTrue(r_roul_hit["event"]["roulette"])
+        self.assertTrue(r_roul_hit["event"]["jackpot_hit"])
 
         # Verify donations below min_balloon_count (10) are ignored
         r_small = self.client.post("/api/soop/simulate", json={"donor_name": "소액팬", "amount": 9, "sign": 1, "member_id": member_a["id"]}).json()

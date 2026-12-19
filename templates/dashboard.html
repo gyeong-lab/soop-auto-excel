@@ -132,8 +132,10 @@
           </div>
           <div id="wrap-prob-pct">
             <label class="text-slate-400 block mb-1">당첨 확률(%)</label>
-            <input id="jackpot-prob-input" type="number" min="0" max="100" step="0.5" onchange="updateState({jackpot_prob_pct: this.value})"
-                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-white" />
+            <button type="button" onclick="openTiersModal()"
+                    class="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold hover:bg-amber-500/30 transition truncate">
+              구간별 확률 설정
+            </button>
           </div>
           <div id="wrap-digits" class="hidden">
             <label class="text-slate-400 block mb-1">잭팟 숫자 설정</label>
@@ -229,6 +231,29 @@
       <div id="view-pladan" class="hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
     </section>
   </main>
+
+  <!-- Jackpot Tiers Modal -->
+  <div id="tiers-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-lg space-y-3 shadow-2xl text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h3 class="text-sm font-bold text-white">구간별 잭팟 당첨 확률 설정</h3>
+          <p class="text-[11px] text-slate-400">별풍선 개수 구간별로 룰렛 당첨 확률(%)을 다르게 지정할 수 있습니다.</p>
+        </div>
+        <button type="button" onclick="closeTiersModal()" class="text-slate-400 hover:text-white">닫기</button>
+      </div>
+      <div id="tiers-list" class="max-h-72 overflow-y-auto space-y-2 pr-1"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+        <button type="button" onclick="addTierRow()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold">
+          + 구간 추가
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeTiersModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">취소</button>
+          <button type="button" onclick="saveTiers()" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">적용</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Archives Restore Modal -->
   <div id="archives-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -345,10 +370,6 @@
       document.getElementById('wrap-prob-pct').classList.toggle('hidden', jpMode !== 'roulette');
       document.getElementById('wrap-digits').classList.toggle('hidden', jpMode === 'roulette');
 
-      const jpProbEl = document.getElementById('jackpot-prob-input');
-      if (!jpProbEl.matches(':focus')) {
-        jpProbEl.value = state.jackpot_prob_pct ?? '10';
-      }
       const jpRateEl = document.getElementById('jackpot-rate-input');
       if (!jpRateEl.matches(':focus')) {
         jpRateEl.value = state.jackpot_rate_pct ?? '5';
@@ -545,6 +566,65 @@
       snapshot = await api('/api/snapshot', 'GET');
       render();
     }
+    let editingTiers = [];
+    function openTiersModal() {
+      try {
+        editingTiers = JSON.parse(snapshot?.state?.jackpot_tiers || '[]');
+      } catch {
+        editingTiers = [];
+      }
+      if (!Array.isArray(editingTiers) || editingTiers.length === 0) {
+        editingTiers = [
+          { min: 10, max: 99, prob: 5 },
+          { min: 100, max: 999, prob: 15 },
+          { min: 1000, max: 999999, prob: 50 },
+        ];
+      }
+      renderTiersList();
+      const modal = document.getElementById('tiers-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeTiersModal() {
+      const modal = document.getElementById('tiers-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function renderTiersList() {
+      document.getElementById('tiers-list').innerHTML = editingTiers.map((t, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+          <div class="col-span-4 flex items-center gap-1">
+            <input type="number" min="1" value="${t.min}" onchange="editingTiers[${i}].min = Number(this.value)"
+                   class="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white text-right font-mono" />
+            <span class="text-slate-400 shrink-0">~</span>
+          </div>
+          <div class="col-span-4 flex items-center gap-1">
+            <input type="number" min="1" value="${t.max}" onchange="editingTiers[${i}].max = Number(this.value)"
+                   class="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white text-right font-mono" />
+            <span class="text-slate-400 shrink-0">개</span>
+          </div>
+          <div class="col-span-3 flex items-center gap-1">
+            <input type="number" min="0" max="100" step="0.5" value="${t.prob}" onchange="editingTiers[${i}].prob = Number(this.value)"
+                   class="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 text-amber-300 text-right font-mono font-bold" />
+            <span class="text-slate-400 shrink-0">%</span>
+          </div>
+          <div class="col-span-1 text-center">
+            <button type="button" onclick="editingTiers.splice(${i}, 1); renderTiersList();" class="text-rose-400 hover:text-rose-300">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function addTierRow() {
+      const lastMax = editingTiers.length ? Number(editingTiers[editingTiers.length - 1].max || 0) : 0;
+      editingTiers.push({ min: lastMax + 1, max: lastMax + 1000, prob: 10 });
+      renderTiersList();
+    }
+    async function saveTiers() {
+      await updateState({ jackpot_tiers: JSON.stringify(editingTiers) });
+      closeTiersModal();
+      await refreshNow();
+    }
+
     async function saveArchive() {
       await api('/api/archives', 'POST');
       alert('현재 오버레이 기록이 저장되었습니다.');
