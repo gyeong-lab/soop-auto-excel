@@ -15,6 +15,7 @@ import xlsxwriter
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
@@ -182,6 +183,8 @@ async def process_donation(
         "hanbang_jackpot": "잭팟",
     }
     mode_label = mode_labels.get(state.get("active_mode", "multi_excel"), "멀티엑셀")
+    if is_jackpot and not note:
+        note = "JACKPOT 당첨"
 
     with db.get_conn() as conn:
         conn.execute(
@@ -274,6 +277,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="SOOP 자동 엑셀 프로그램", lifespan=lifespan)
+STATIC_DIR = BASE_DIR / "static"
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 # --- Pages ---
