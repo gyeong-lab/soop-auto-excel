@@ -161,8 +161,11 @@ async def process_donation(
     target_name = target["name"] if target else "미지정"
     target_team = target["team"] if target else ""
 
-    # Check Jackpot (only when jackpot_enabled == "1")
-    jackpot_enabled = state.get("jackpot_enabled", "1") == "1"
+    # Check Jackpot (only when BOTH 잭팟 mode is active AND 잭팟 ON is enabled)
+    jackpot_enabled = (
+        state.get("jackpot_enabled", "1") == "1"
+        and state.get("active_mode", "multi_excel") == "hanbang_jackpot"
+    )
     jackpot_digits = [d.strip() for d in state.get("jackpot_digits", "").split(",") if d.strip()]
     is_jackpot = jackpot_enabled and norm_sign > 0 and str(amount) in jackpot_digits
 

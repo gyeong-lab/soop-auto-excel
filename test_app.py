@@ -42,7 +42,8 @@ class TestSoopAutoExcel(unittest.TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(r.headers["location"], "/")
 
-        # Simulate a jackpot donation (1004 is in default jackpot_digits)
+        # Simulate a jackpot donation (1004 is in default jackpot_digits) in Jackpot mode
+        self.client.post("/api/state", json={"active_mode": "hanbang_jackpot", "jackpot_enabled": "1"})
         r = self.client.post(
             "/api/soop/simulate",
             json={"donor_name": "테스트플단", "donor_id": "fan_id_1", "amount": 1004, "sign": 1, "note": "멤버A 화이팅"},
@@ -130,12 +131,16 @@ class TestSoopAutoExcel(unittest.TestCase):
         self.assertEqual(latest_d["member_name"], "멤버A")
         self.assertEqual(latest_d["note"], "에이 화이팅!")
 
-        # Verify jackpot OFF disables jackpot trigger & custom jackpot_digits works when ON
-        self.client.post("/api/state", json={"jackpot_enabled": "0", "jackpot_digits": "555"})
+        # Verify jackpot requires BOTH active_mode == hanbang_jackpot AND jackpot_enabled == 1
+        self.client.post("/api/state", json={"active_mode": "multi_excel", "jackpot_enabled": "1", "jackpot_digits": "555"})
+        r_wrong_mode = self.client.post("/api/soop/simulate", json={"donor_name": "팬2b", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
+        self.assertEqual(r_wrong_mode["event"]["kind"], "balloon")
+
+        self.client.post("/api/state", json={"active_mode": "hanbang_jackpot", "jackpot_enabled": "0", "jackpot_digits": "555"})
         r_off = self.client.post("/api/soop/simulate", json={"donor_name": "팬3", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertEqual(r_off["event"]["kind"], "balloon")
 
-        self.client.post("/api/state", json={"jackpot_enabled": "1", "jackpot_digits": "555"})
+        self.client.post("/api/state", json={"active_mode": "hanbang_jackpot", "jackpot_enabled": "1", "jackpot_digits": "555"})
         r_on = self.client.post("/api/soop/simulate", json={"donor_name": "팬4", "amount": 555, "sign": 1, "member_id": member_a["id"]}).json()
         self.assertEqual(r_on["event"]["kind"], "jackpot")
 
