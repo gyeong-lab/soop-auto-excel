@@ -196,12 +196,12 @@
           sumBalloons += b;
         }
         const sortedTeams = Array.from(groups.values()).sort((a, b) => b.scoreSum - a.scoreSum || b.balloonSum - a.balloonSum);
-        document.getElementById('ov-tbody').innerHTML = sortedTeams.map((g, tIdx) => {
+        document.getElementById('ov-tbody').innerHTML = sortedTeams.map((g) => {
           g.members.sort(sortFn);
           const headerRow = `
             <tr class="team-header-row">
-              <td>${tIdx + 1}팀</td>
-              <td>${esc(g.teamName)} 합계</td>
+              <td>${esc(g.teamName)}</td>
+              <td></td>
               <td class="font-mono">${fmtNum(g.scoreSum)}</td>
               <td class="font-mono">${fmtNum(g.balloonSum)}</td>
             </tr>
