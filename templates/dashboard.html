@@ -213,14 +213,15 @@
           <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
             <tr>
               <th class="py-2.5 px-3 w-36">시간</th>
-              <th class="py-2.5 px-2">후원자 닉네임</th>
-              <th class="py-2.5 px-2">후원자 아이디</th>
-              <th class="py-2.5 px-2 w-28">개수</th>
-              <th class="py-2.5 px-2 w-24 text-center">+ / -</th>
-              <th class="py-2.5 px-2 w-36">기여도 (대상 멤버)</th>
+              <th class="py-2.5 px-2 w-28">후원자 닉네임</th>
+              <th class="py-2.5 px-2 w-28">후원자 아이디</th>
+              <th class="py-2.5 px-2 w-24">개수</th>
+              <th class="py-2.5 px-2 w-16 text-center">+ / -</th>
+              <th class="py-2.5 px-2 w-32">기여도 (대상 멤버)</th>
               <th class="py-2.5 px-3 w-28 text-right">최종 반영</th>
-              <th class="py-2.5 px-2 w-24">메모</th>
-              <th class="py-2.5 px-2 w-16 text-center">삭제</th>
+              <th class="py-2.5 px-3 w-28 text-right">플레이어 총합</th>
+              <th class="py-2.5 px-2 w-28">메모</th>
+              <th class="py-2.5 px-2 w-14 text-center">삭제</th>
             </tr>
           </thead>
           <tbody id="excel-tbody" class="divide-y divide-slate-800/70 bg-slate-900/40"></tbody>
@@ -441,6 +442,7 @@
         const sign = Number(d.sign ?? 1);
         const signedAmt = sign * Number(d.amount || 0);
         const isUnassigned = !d.member_id;
+        const targetMember = members.find((m) => m.id === d.member_id);
         const memberOptions = `<option value="0" ${isUnassigned ? 'selected' : ''}>미지정</option>` +
           members.map((m) => `<option value="${m.id}" ${d.member_id === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
 
@@ -477,6 +479,9 @@
             <td class="py-1.5 px-3 text-right font-mono font-bold ${signedAmt >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
               ${d.is_jackpot ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">JACKPOT</span>' : ''}${signedAmt >= 0 ? '+' : ''}${fmtNum(signedAmt)}
             </td>
+            <td class="py-1.5 px-3 text-right font-mono font-bold text-sky-300">
+              ${targetMember ? fmtNum(targetMember.score) : '-'}
+            </td>
             <td class="py-1.5 px-2">
               <input type="text" value="${esc(d.note)}" placeholder="메모"
                      onchange="editDonation(${d.id}, {note: this.value})"
@@ -490,7 +495,7 @@
             </td>
           </tr>
         `;
-      }).join('') || `<tr><td colspan="9" class="py-8 text-center text-slate-500">기록된 후원 내역이 없습니다. 상단에서 추가하거나 SOOP 방송을 연결해 주세요.</td></tr>`;
+      }).join('') || `<tr><td colspan="10" class="py-8 text-center text-slate-500">기록된 후원 내역이 없습니다. 상단에서 추가하거나 SOOP 방송을 연결해 주세요.</td></tr>`;
 
       // Render Pladan View
       document.getElementById('view-pladan').innerHTML = pladan.map((p, idx) => `
