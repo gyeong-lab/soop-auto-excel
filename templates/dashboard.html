@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SOOP 자동 엑셀 대시보드</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes unassignedPulse {
+      0%, 100% { background-color: rgba(225, 29, 72, 0.14); }
+      50% { background-color: rgba(225, 29, 72, 0.38); }
+    }
+    .row-unassigned {
+      animation: unassignedPulse 1.4s ease-in-out infinite;
+    }
+  </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100">
   <!-- Top Navbar -->
@@ -360,11 +369,12 @@
       document.getElementById('excel-tbody').innerHTML = filtered.map((d) => {
         const sign = Number(d.sign ?? 1);
         const signedAmt = sign * Number(d.amount || 0);
-        const memberOptions = `<option value="0" ${!d.member_id ? 'selected' : ''}>미지정</option>` +
+        const isUnassigned = !d.member_id;
+        const memberOptions = `<option value="0" ${isUnassigned ? 'selected' : ''}>미지정</option>` +
           members.map((m) => `<option value="${m.id}" ${d.member_id === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
 
         return `
-          <tr class="hover:bg-slate-800/40 transition">
+          <tr class="${isUnassigned ? 'row-unassigned' : 'hover:bg-slate-800/40'} transition">
             <td class="py-1.5 px-3 text-slate-400 font-mono text-[11px]">${esc(d.created_at)}</td>
             <td class="py-1.5 px-2">
               <input type="text" value="${esc(d.donor_name)}"
@@ -389,7 +399,7 @@
             </td>
             <td class="py-1.5 px-2">
               <select onchange="editDonation(${d.id}, {member_id: Number(this.value)})"
-                      class="w-full px-2 py-1 rounded bg-slate-950/80 border border-slate-800 focus:border-sky-500 focus:outline-none text-sky-200 font-semibold">
+                      class="w-full px-2 py-1 rounded bg-slate-950/80 border ${isUnassigned ? 'border-rose-500 text-rose-200' : 'border-slate-800 text-sky-200'} focus:border-sky-500 focus:outline-none font-semibold">
                 ${memberOptions}
               </select>
             </td>
