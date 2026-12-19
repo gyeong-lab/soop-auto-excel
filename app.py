@@ -171,7 +171,7 @@ async def process_donation(
     except ValueError:
         prob_pct = 10.0
 
-    is_roulette = jackpot_enabled and norm_sign > 0 and jackpot_mode == "roulette"
+    is_roulette = jackpot_enabled and norm_sign > 0 and (jackpot_mode == "roulette" or len(jackpot_digits) == 0)
     if is_roulette:
         is_jackpot = (random.random() * 100.0) < prob_pct
     else:
