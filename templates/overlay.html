@@ -13,69 +13,85 @@
     }
     .excel-table-wrap {
       display: inline-block;
-      background: #111115;
-      border: 3px solid #111115;
-      border-radius: 10px;
+      background: #0d0710;
+      border: 2px solid rgba(244, 114, 182, 0.8);
+      border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      box-shadow:
+        0 0 26px rgba(236, 72, 153, 0.38),
+        0 12px 32px rgba(0, 0, 0, 0.78);
     }
     table.ov-table {
       border-collapse: collapse;
-      min-width: 360px;
+      min-width: 390px;
       text-align: center;
       font-weight: 800;
+      font-variant-numeric: tabular-nums;
     }
     table.ov-table th,
     table.ov-table td {
-      border: 1.5px solid #18181b;
-      padding: 6px 14px;
+      border: 1px solid rgba(15, 10, 20, 0.85);
+      padding: 8px 16px;
       line-height: 1.25;
       white-space: nowrap;
     }
     table.ov-table thead th {
-      background: #121216;
-      color: #f472b6;
-      font-size: 16px;
-      padding: 7px 14px;
+      background: linear-gradient(180deg, #24102b 0%, #140818 100%);
+      color: #f9a8d4;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      padding: 9px 16px;
+      border-bottom: 2px solid rgba(244, 114, 182, 0.55);
+      text-shadow: 0 0 10px rgba(244, 114, 182, 0.45);
     }
-    table.ov-table tbody tr:nth-child(odd) td.col-rank {
-      background: #ec4899;
-      color: #111115;
+    table.ov-table tbody tr:first-child td.col-rank {
+      background: linear-gradient(135deg, #fde047 0%, #f472b6 100%);
+      color: #16081a;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
     }
     table.ov-table tbody tr:nth-child(even) td.col-rank {
-      background: #db2777;
-      color: #111115;
+      background: linear-gradient(180deg, #ec4899 0%, #db2777 100%);
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+    table.ov-table tbody tr:nth-child(odd):not(:first-child) td.col-rank {
+      background: linear-gradient(180deg, #f472b6 0%, #ec4899 100%);
+      color: #16081a;
     }
     table.ov-table tbody tr:nth-child(odd) td.col-name {
-      background: #9d174d;
+      background: linear-gradient(180deg, #9d174d 0%, #831843 100%);
       color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
     }
     table.ov-table tbody tr:nth-child(even) td.col-name {
-      background: #831843;
-      color: #ffffff;
+      background: linear-gradient(180deg, #831843 0%, #6b1136 100%);
+      color: #fce7f3;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
     }
     table.ov-table tbody tr:nth-child(odd) td.col-num {
-      background: #fbcfe8;
-      color: #111115;
+      background: linear-gradient(180deg, #fdf2f8 0%, #fbcfe8 100%);
+      color: #18091c;
     }
     table.ov-table tbody tr:nth-child(even) td.col-num {
-      background: #f9a8d4;
-      color: #111115;
+      background: linear-gradient(180deg, #fbcfe8 0%, #f9a8d4 100%);
+      color: #18091c;
     }
     table.ov-table tbody td {
       font-size: 17px;
+      transition: background 0.25s ease, color 0.25s ease;
     }
     table.ov-table tfoot td {
-      background: #121216;
+      background: linear-gradient(180deg, #140818 0%, #24102b 100%);
       color: #f472b6;
       font-size: 18px;
-      padding: 7px 14px;
-      border-top: 2px solid #18181b;
+      padding: 9px 16px;
+      border-top: 2px solid rgba(244, 114, 182, 0.55);
+      text-shadow: 0 0 10px rgba(244, 114, 182, 0.4);
     }
   </style>
 </head>
 <body class="p-3 select-none">
-  <!-- Compact Excel-style Scoreboard -->
+  <!-- Compact Sleek Pink Excel-style Scoreboard -->
   <div class="excel-table-wrap">
     <table class="ov-table">
       <thead>
